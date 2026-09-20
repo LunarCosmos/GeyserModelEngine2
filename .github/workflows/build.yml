@@ -1,38 +1,75 @@
-name: Auto Release
+name: Build and Release
 
 on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
 
 jobs:
   build:
-    name: Build
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      
-      # Setup JDK
-      - name: Setup Java JDK
-        uses: actions/setup-java@v3
-        with:
-          java-version: 21
-          distribution: 'zulu'
+    runs-on: ubuntu-latest
 
-      # Build
-      - name: Make gradlew executable
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Build with Gradle
-        run: ./gradlew build
+        run: ./gradlew build --no-daemon
 
-      - name: Auto release
-        uses: "marvinpinto/action-automatic-releases@latest"
+      - name: Upload Paper plugin jar
+        uses: actions/upload-artifact@v4
         with:
-          repo_token: "${{secrets.GITHUB_TOKEN}}"
-          automatic_release_tag: latest
-          prerelease: false
+          name: GeyserModelEngine
+          path: paper/build/libs/GeyserModelEngine-*.jar
+          retention-days: 30
+
+      - name: Upload Geyser extension jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeyserModelEngineExtension
+          path: geyser/build/libs/GeyserModelEngineExtension-*.jar
+          retention-days: 30
+
+      - name: Get version from paper/build.gradle.kts
+        id: get_version
+        run: |
+          VERSION=$(grep '^version = ' paper/build.gradle.kts | sed 's/version = "\(.*\)"/\1/')
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Create Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.get_version.outputs.version }}-build.${{ github.run_number }}
+          name: Build ${{ github.run_number }} (v${{ steps.get_version.outputs.version }})
+          body: |
+            Automatic build from commit ${{ github.sha }}
+
+            **Version:** ${{ steps.get_version.outputs.version }}
+            **Commit:** [`${{ github.sha }}`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }})
+
+            - `GeyserModelEngine-<version>.jar` goes in the Paper server's `plugins/` folder.
+            - `GeyserModelEngineExtension-<version>.jar` goes in Geyser's `extensions/` folder.
           files: |
-            paper/build/libs/GeyserModelEngine*.jar
-            geyser/build/libs/GeyserModelEngine*.jar
+            paper/build/libs/GeyserModelEngine-*.jar
+            geyser/build/libs/GeyserModelEngineExtension-*.jar
+          draft: false
+          prerelease: false
