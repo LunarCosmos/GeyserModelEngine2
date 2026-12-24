@@ -40,10 +40,10 @@ repositories {
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-    // CommandAPI - vendored build of upstream dev/dev @ ed0069f (2026-09-19, "Update to 26.3").
-    // 12.0.0 has no 26.3 handler and dies on the removed FuelValues class at CommandAPI.onLoad.
-    // Switch back to "dev.jorel:commandapi-paper-shade:<ver>" once a release with 26.3 support ships.
-    implementation(files("libs/commandapi-paper-shade-12.0.1-ed0069f.jar"))
+    // CommandAPI: the official 12.1.0 release (Paper 26.3 and older) plus our own handler for Paper 26.4, the same
+    // jar CommandUtilsCosmos builds with its commandapi-patch/build.sh. Switch back to
+    // "dev.jorel:commandapi-paper-shade:<ver>" once a release with 26.4 support ships.
+    implementation(files("libs/commandapi-paper-shade-12.1.0-paper26.4.jar"))
 
     compileOnly("com.ticxo.modelengine:ModelEngine:R4.1.0")
     compileOnly("io.github.toxicity188:bettermodel-api:2.2.0")
@@ -52,10 +52,9 @@ dependencies {
     compileOnly(files("libs/geyserutils-spigot-1.0-SNAPSHOT.jar"))
     compileOnly("org.geysermc.floodgate:api:2.2.4-SNAPSHOT")
 
-    // 2.13.0 only knows server versions up to 26.2; on 26.3 it falls back to 1.8.8 and dies with
-    // "NMS_ITEM_STACK_CLASS is null". Paper 26.3 support landed in 2.14.0-SNAPSHOT (Jenkins build 914+).
-    // Repin to the 2.14.0 release once it ships.
-    implementation("com.github.retrooper:packetevents-spigot:2.14.0-SNAPSHOT")
+    // Shaded, so this decides which server versions the plugin starts on: an unknown version falls back to 1.8.8
+    // and the plugin dies in onLoad with "NMS_ITEM_STACK_CLASS is null". 2.15.1 knows up to 26.4.
+    implementation("com.github.retrooper:packetevents-spigot:2.15.1")
     implementation("org.bstats:bstats-bukkit:3.0.2")
 
     implementation("org.reflections:reflections:0.10.2")
